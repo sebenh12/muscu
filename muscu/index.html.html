@@ -1,0 +1,140 @@
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+.card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1rem 1.25rem; margin-bottom: 1rem; }
+.ex-header { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+.ex-header input[type=text] { flex: 1; min-width: 140px; height: 36px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); padding: 0 10px; font-size: 14px; background: var(--color-background-primary); color: var(--color-text-primary); }
+.ex-header input[type=number] { width: 64px; height: 36px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); padding: 0 10px; font-size: 14px; background: var(--color-background-primary); color: var(--color-text-primary); }
+.ex-header label { font-size: 13px; color: var(--color-text-secondary); white-space: nowrap; }
+.muscle-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center; }
+.muscle-tag { display: flex; align-items: center; gap: 4px; background: var(--color-background-secondary); border: 0.5px solid var(--color-border-secondary); border-radius: 99px; padding: 3px 10px; font-size: 13px; color: var(--color-text-primary); }
+.muscle-tag button { background: none; border: none; cursor: pointer; color: var(--color-text-secondary); font-size: 15px; line-height: 1; padding: 0; margin-left: 2px; }
+.muscle-tag button:hover { color: var(--color-text-danger); }
+.add-muscle { display: flex; gap: 6px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+.add-muscle select { height: 32px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); padding: 0 8px; font-size: 13px; background: var(--color-background-primary); color: var(--color-text-primary); }
+.btn-sm { height: 32px; padding: 0 12px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); background: transparent; color: var(--color-text-primary); font-size: 13px; cursor: pointer; }
+.btn-sm:hover { background: var(--color-background-secondary); }
+.btn-del { height: 32px; width: 32px; border: none; background: transparent; color: var(--color-text-secondary); font-size: 18px; cursor: pointer; border-radius: var(--border-radius-md); }
+.btn-del:hover { background: var(--color-background-danger); color: var(--color-text-danger); }
+.btn-main { height: 38px; padding: 0 18px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); background: transparent; color: var(--color-text-primary); font-size: 14px; cursor: pointer; }
+.btn-main:hover { background: var(--color-background-secondary); }
+h2 { font-size: 18px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 1rem; }
+.muscle-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.muscle-card { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 0.75rem 1rem; }
+.muscle-label { font-size: 12px; color: var(--color-text-secondary); margin-bottom: 4px; }
+.muscle-vol { font-size: 26px; font-weight: 500; color: var(--color-text-primary); }
+.muscle-sub { font-size: 12px; color: var(--color-text-tertiary); margin-top: 2px; }
+.bar-wrap { margin-top: 8px; height: 4px; background: var(--color-border-tertiary); border-radius: 2px; }
+.bar { height: 4px; border-radius: 2px; }
+.empty { font-size: 14px; color: var(--color-text-tertiary); text-align: center; padding: 2rem 0; }
+.divider { border: none; border-top: 0.5px solid var(--color-border-tertiary); margin: 1rem 0; }
+</style>
+
+<div style="padding: 1rem 0;">
+
+<div style="margin-bottom:1.5rem;">
+  <h2>Mon programme</h2>
+  <div id="exercise-list"></div>
+  <button class="btn-main" onclick="addExercise()">+ Ajouter un exercice</button>
+</div>
+
+<hr class="divider">
+
+<div>
+  <h2>Volume par muscle</h2>
+  <div id="volume-output"><p class="empty">Ajoute des exercices pour voir le volume.</p></div>
+</div>
+
+</div>
+
+<script>
+const ALL_MUSCLES = [
+  "Pectoraux","Triceps","Biceps","Épaules ant.","Épaules lat.","Épaules post.",
+  "Grand dorsal","Dos moyen","Bas du dos","Quadriceps","Ischio-jambiers",
+  "Fessiers","Mollets","Abdominaux","Avant-bras","Trapèzes","Lombaires"
+];
+
+const MUSCLE_COLORS = {
+  "Pectoraux":"#378ADD","Triceps":"#7F77DD","Biceps":"#534AB7",
+  "Épaules ant.":"#D85A30","Épaules lat.":"#993C1D","Épaules post.":"#F0997B",
+  "Grand dorsal":"#1D9E75","Dos moyen":"#0F6E56","Bas du dos":"#5DCAA5",
+  "Quadriceps":"#BA7517","Ischio-jambiers":"#854F0B","Fessiers":"#EF9F27",
+  "Mollets":"#639922","Abdominaux":"#888780","Avant-bras":"#D4537E",
+  "Trapèzes":"#AFA9EC","Lombaires":"#9FE1CB"
+};
+
+let exercises = [
+  { name: "Développé couché", sets: 4, muscles: ["Pectoraux","Triceps"] },
+  { name: "Squat", sets: 4, muscles: ["Quadriceps","Fessiers"] },
+  { name: "Tractions", sets: 3, muscles: ["Grand dorsal","Biceps"] },
+];
+
+function renderAll() {
+  renderExercises();
+  renderVolume();
+}
+
+function renderExercises() {
+  const el = document.getElementById('exercise-list');
+  el.innerHTML = exercises.map((ex, i) => `
+    <div class="card">
+      <div class="ex-header">
+        <input type="text" value="${ex.name}" placeholder="Nom de l'exercice"
+          oninput="exercises[${i}].name=this.value; renderVolume()">
+        <label>Séries</label>
+        <input type="number" min="1" max="30" step="1" value="${ex.sets}"
+          oninput="exercises[${i}].sets=Math.max(1,Math.round(+this.value)||1); renderVolume()">
+        <button class="btn-del" onclick="exercises.splice(${i},1); renderAll()">×</button>
+      </div>
+
+      <div style="font-size:12px;color:var(--color-text-secondary);margin-bottom:4px;">Muscles comptabilisés :</div>
+      <div class="muscle-tags">
+        ${ex.muscles.map((m, j) => `
+          <span class="muscle-tag" style="background:${MUSCLE_COLORS[m]||'#888'}22;border-color:${MUSCLE_COLORS[m]||'#888'}55;color:${MUSCLE_COLORS[m]||'var(--color-text-primary)'}">
+            ${m}
+            <button onclick="exercises[${i}].muscles.splice(${j},1); renderAll()">×</button>
+          </span>
+        `).join('')}
+      </div>
+
+      <div class="add-muscle">
+        <select id="sel-${i}">
+          ${ALL_MUSCLES.filter(m => !ex.muscles.includes(m)).map(m => `<option>${m}</option>`).join('')}
+        </select>
+        <button class="btn-sm" onclick="
+          const sel=document.getElementById('sel-${i}');
+          if(sel.value && !exercises[${i}].muscles.includes(sel.value)){
+            exercises[${i}].muscles.push(sel.value);
+            renderAll();
+          }
+        ">+ Ajouter</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderVolume() {
+  const vol = {};
+  exercises.forEach(ex => {
+    ex.muscles.forEach(m => {
+      vol[m] = (vol[m] || 0) + ex.sets;
+    });
+  });
+  const entries = Object.entries(vol).sort((a,b) => b[1]-a[1]);
+  const out = document.getElementById('volume-output');
+  if (!entries.length) { out.innerHTML = '<p class="empty">Ajoute des exercices et des muscles.</p>'; return; }
+  const max = entries[0][1];
+  out.innerHTML = `<div class="muscle-grid">${entries.map(([m, v]) => {
+    const color = MUSCLE_COLORS[m] || '#888780';
+    const pct = Math.round((v / max) * 100);
+    return `<div class="muscle-card">
+      <div class="muscle-label">${m}</div>
+      <div class="muscle-vol">${v}</div>
+      <div class="muscle-sub">${v} série${v>1?'s':''}</div>
+      <div class="bar-wrap"><div class="bar" style="width:${pct}%;background:${color}"></div></div>
+    </div>`;
+  }).join('')}</div>`;
+}
+
+renderAll();
+</script>
